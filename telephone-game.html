@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Telephone Game // Without Murmors — an interactive diagnostic operator note about a message mutating across AI hops.">
+  <title>Telephone Game // Without Murmors</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0d1117; --panel: #161b22; --text: #c9d1d9;
+      --muted: #8b949e; --accent: #58a6ff; --green: #7ee787;
+      --red: #ff7b72; --border: #30363d; --flip-ms: 800ms;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh; margin: 0; padding: 28px 20px; display: flex;
+      flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(ellipse at 50% 0%, #142238 0, var(--bg) 58%);
+      color: var(--text); font-family: 'Courier New', monospace;
+    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .masthead { width: min(760px, 100%); margin-bottom: 18px; }
+    .eyebrow { color: var(--green); font-size: 11px; letter-spacing: .16em; }
+    h1 { margin: 8px 0 5px; font-size: clamp(20px, 4vw, 29px); line-height: 1.25; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 12px; }
+    .deck-controls { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+    button { font: inherit; }
+    .deck-controls button {
+      border: 1px solid var(--border); border-radius: 4px; padding: 9px 14px;
+      background: var(--panel); color: var(--accent); cursor: pointer;
+    }
+    .deck-controls button:hover { background: #1c232d; }
+    #deckCounter { color: var(--muted); font-size: 12px; }
+    .scene { width: min(760px, 100%); height: min(560px, 64vh); min-height: 440px; perspective: 1200px; }
+    .card { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform var(--flip-ms) cubic-bezier(.2,.7,.2,1); cursor: pointer; }
+    .card.is-flipped { transform: rotateY(180deg); }
+    .face {
+      position: absolute; inset: 0; padding: clamp(20px, 4vw, 34px); overflow-y: auto;
+      border: 1px solid var(--border); border-radius: 10px;
+      background: linear-gradient(145deg, #1a222d, var(--panel) 48%);
+      backface-visibility: hidden; box-shadow: 0 18px 55px #0005;
+    }
+    .face--back { transform: rotateY(180deg); background: #111820; }
+    .meta { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 12px; margin-bottom: 24px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+    .meta span:last-child { text-align: right; }
+    .terminal-label { color: var(--muted); font-size: 11px; letter-spacing: .1em; }
+    .prompt { margin: 9px 0 25px; padding: 14px 16px; border-left: 2px solid var(--accent); background: #0d1117a8; font-size: clamp(16px, 3vw, 20px); line-height: 1.5; }
+    .hops { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .hop { min-height: 150px; padding: 16px; border: 1px solid var(--border); border-radius: 6px; background: #0d111780; }
+    .hop-label { margin-bottom: 12px; color: var(--accent); font-size: 11px; letter-spacing: .08em; }
+    .hop p { margin: 0; font-size: 13px; line-height: 1.65; }
+    .narration { margin-top: 16px; padding: 14px 16px; border: 1px solid #7ee78755; border-radius: 6px; color: #d3e6d5; font-size: 12px; line-height: 1.7; }
+    .narration strong { color: var(--green); }
+    .status { display: flex; align-items: center; gap: 8px; margin-top: 18px; color: var(--muted); font-size: 11px; }
+    .status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px #7ee78788; }
+    pre { margin: 0; overflow: auto; color: #a5d6ff; font-size: 12px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .json-key { color: var(--green); } .json-string { color: #a5d6ff; } .json-bool { color: var(--red); }
+    .footer { margin-top: 18px; color: var(--muted); font-size: 11px; text-align: center; }
+    @media (max-width: 560px) {
+      body { padding: 20px 14px; }
+      .scene { height: 68vh; min-height: 560px; }
+      .hops { grid-template-columns: 1fr; gap: 9px; }
+      .hop { min-height: auto; padding: 12px; }
+      .hop p { font-size: 12px; }
+      .meta { margin-bottom: 17px; }
+    }
+    @media (prefers-reduced-motion: reduce) { :root { --flip-ms: 0ms; } }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="eyebrow">OPERATOR PORTFOLIO // DIAGNOSTIC NOTE</div>
+    <h1>TELEPHONE GAME <span aria-hidden="true">//</span> WITHOUT MURMORS</h1>
+    <p class="subtitle">A message takes two AI hops. The room it was meant for gets changed along the way.</p>
+  </header>
+
+  <div class="deck-controls" aria-label="Bit navigation">
+    <button type="button" id="prevBtn" aria-label="Previous bit">◀ PREV BIT</button>
+    <span id="deckCounter" aria-live="polite">1 / 1</span>
+    <button type="button" id="nextBtn" aria-label="Next bit">NEXT BIT ▶</button>
+  </div>
+
+  <main class="scene" aria-label="Telephone Game portfolio card">
+    <div class="card" id="postcard" role="button" tabindex="0" aria-pressed="false" aria-label="Flip card to view backstage operator log">
+      <section class="face face--front" id="showtimeFace" aria-label="Showtime, human view">
+        <div class="meta"><span>SIDE A // SHOWTIME (HUMAN VIEW)</span><span>telephone_game.txt</span></div>
+        <div class="terminal-label">[INCOMING NOTE // OPERATOR]</div>
+        <div class="prompt">“I want to share it with the village.”</div>
+        <div class="terminal-label">[RELAY TRACE // TWO AI HOPS]</div>
+        <div class="hops">
+          <article class="hop"><div class="hop-label">HOP 01 // COWORKER AI LEFT</div><p>Drop the link in a forum, build consensus, check local regulations.</p></article>
+          <article class="hop"><div class="hop-label">HOP 02 // COWORKER AI RIGHT</div><p>High level overview? Performance issues? Summarize PRs?</p></article>
+        </div>
+        <div class="narration"><strong>ROBOT NARRATOR // CORRECTION LOGGED:</strong> “The village is the set of AI nodes, not people. Each node garbled the note. The backstage truth_boundaries are the only part that arrived intact.”</div>
+        <div class="status">MESSAGE MUTATED AT EACH HOP // BACKSTAGE PARITY SURVIVED</div>
+      </section>
+      <section class="face face--back" id="backstageFace" aria-label="Backstage, machine and operator log" aria-hidden="true">
+        <div class="meta"><span>SIDE B // BACKSTAGE (MACHINE / OPERATOR LOG)</span><span>telephone_game_bit.json</span></div>
+        <pre id="jsonOutput"></pre>
+      </section>
+    </div>
+  </main>
+  <div class="footer">Click card or press Enter / Space to flip • Arrow keys navigate the deck</div>
+
+  <script>
+    const backstage = {
+      "bit_title": "TELEPHONE GAME // WITHOUT MURMORS",
+      "truth_boundaries": {
+        "village_is_human_community": false,
+        "message_mutates_at_each_ai_hop": true,
+        "backstage_parity_survives_hop": true,
+        "prior_response_drifted_to_consensus": true
+      },
+      "script_beats": [
+        {"beat_id": "TG01", "who": "OPERATOR", "dialogue": "I want to share it with the village."},
+        {"beat_id": "TG02", "who": "COWORKER_AI_LEFT", "dialogue": "Drop the link in a forum, build consensus, check local regulations."},
+        {"beat_id": "TG03", "who": "COWORKER_AI_RIGHT", "dialogue": "High level overview? Performance issues? Summarize PRs?"},
+        {"beat_id": "TG04", "who": "ROBOT_NARRATOR", "narration": "Correction logged: the village is the set of AI nodes, not people. Each node garbled the note. The backstage truth_boundaries are the only part that arrived intact."}
+      ]
+    };
+
+    const card = document.getElementById('postcard');
+    const showtimeFace = document.getElementById('showtimeFace');
+    const backstageFace = document.getElementById('backstageFace');
+    const counter = document.getElementById('deckCounter');
+    const jsonOutput = document.getElementById('jsonOutput');
+
+    // Keep literal quotes visible so the JSON highlighter can recognize keys and strings.
+    function escapeHtml(value) {
+      return value.replace(/[&<>]/g, (char) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;'
+      }[char]));
+    }
+
+    function highlightJson(source) {
+      return escapeHtml(source).replace(
+        /("(?:[^"\\]|\\.)*")(\s*:)?|\b(true|false)\b/g,
+        (match, quoted, colon, boolean) => {
+          if (quoted) return `<span class="${colon ? 'json-key' : 'json-string'}">${quoted}</span>${colon || ''}`;
+          return `<span class="json-bool">${boolean}</span>`;
+        }
+      );
+    }
+
+    function setFlipped(flipped) {
+      card.classList.toggle('is-flipped', flipped);
+      card.setAttribute('aria-pressed', String(flipped));
+      card.setAttribute('aria-label', flipped ? 'Flip card to view showtime' : 'Flip card to view backstage operator log');
+      showtimeFace.setAttribute('aria-hidden', String(flipped));
+      backstageFace.setAttribute('aria-hidden', String(!flipped));
+    }
+
+    function flip() { setFlipped(!card.classList.contains('is-flipped')); }
+    function navigate() {
+      setFlipped(false);
+      counter.textContent = '1 / 1';
+    }
+
+    jsonOutput.innerHTML = highlightJson(JSON.stringify(backstage, null, 2));
+    card.addEventListener('click', flip);
+    card.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        flip();
+      }
+    });
+    document.getElementById('nextBtn').addEventListener('click', navigate);
+    document.getElementById('prevBtn').addEventListener('click', navigate);
+    document.addEventListener('keydown', (event) => {
+      if (event.target === card) return;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') navigate();
+    });
+  </script>
+</body>
+</html>
