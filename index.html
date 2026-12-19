@@ -62,7 +62,7 @@
 
 <div class="deck-controls">
   <button type="button" id="prevBtn" aria-label="Previous bit">◀ PREV BIT</button>
-  <span id="deckCounter" aria-live="polite">1 / 2</span>
+  <span id="deckCounter" aria-live="polite">1 / 3</span>
   <button type="button" id="nextBtn" aria-label="Next bit">NEXT BIT ▶</button>
 </div>
 
@@ -128,6 +128,50 @@
   ]
 }`
       }
+    },
+    {
+      id: "NOTEBOOK_IDENTITY_CHECK",
+      showtime: {
+        title: "SIDE A // SHOWTIME (HUMAN VIEW)",
+        filename: "notebook_identity_check.txt",
+        content: `[LOG: PORTFOLIO ENTRY 003 // NOTEBOOK IDENTITY CHECK]
+SOURCE: "Identity Verification for Notebook" (Gemini conversation)
+
+RECORDED CONTRACT STATUS: LOCKED (INV-01, INV-02, INV-03 terms set)
+RECORDED GATE STATUS: NOT SEALED
+RECORDED KEY STATUS: INV-01 / INV-02 / INV-03 = NOT_RUN (UNVERIFIED)
+
+BOUNDARY: This notebook record reports the status; it does not prove enforcement or seal the gate.
+================================================================================
+[EOF]`
+      },
+      backstage: {
+        title: "SIDE B // BACKSTAGE (MACHINE / OPERATOR LOG)",
+        filename: "notebook_identity_check.json",
+        content: `{
+  "bit_title": "NOTEBOOK IDENTITY CHECK (CONTRACT / GATE STATUS)",
+  "tone": ["dry-deadpan", "evidence-first", "grounded-absurdity"],
+  "source_record": "Gemini conversation: Identity Verification for Notebook",
+  "recorded_status": {
+    "contract_terms": "LOCKED",
+    "logic_gate": "NOT_SEALED",
+    "INV-01": "NOT_RUN",
+    "INV-02": "NOT_RUN",
+    "INV-03": "NOT_RUN"
+  },
+  "truth_boundaries": {
+    "gate_sealed": false,
+    "key_statuses_independently_verified": false,
+    "enforcement_independently_verified": false,
+    "pass_claim_supported": false
+  },
+  "script_beats": [
+    {"beat_id": "IV01", "who": "HUMAN_OPERATOR", "dialogue": "Would you say the logic gate is sealed?"},
+    {"beat_id": "IV02", "who": "COWORKER_AI", "dialogue": "No. The contract is locked, but the logic gate is not sealed. All three keys are still NOT_RUN (unverified)."},
+    {"beat_id": "IV03", "who": "ROBOT_NARRATOR", "narration": "Contract written, gate unsealed. The record states the limit; it does not manufacture evidence of enforcement."}
+  ]
+}`
+      }
     }
   ];
 
@@ -179,22 +223,47 @@
   function go(step) {
     currentIndex = (currentIndex + step + portfolio.length) % portfolio.length;
     clearTimeout(swapTimer);
+    swapTimer = null;
     const wasFlipped = card.classList.contains('is-flipped');
     setFlipped(false);
     counter.textContent = `${currentIndex + 1} / ${portfolio.length}`;
     const target = currentIndex;
     if (wasFlipped && flipMs() > 0) {
-      swapTimer = setTimeout(() => renderCard(target), flipMs());
+      swapTimer = setTimeout(() => {
+        renderCard(target);
+        swapTimer = null;
+      }, flipMs());
     } else {
       renderCard(target);
     }
   }
 
-  card.addEventListener('click', () => setFlipped(!card.classList.contains('is-flipped')));
+  // If a navigation swap is pending, let the current flip finish before replacing either face.
+  function toggleCard() {
+    const hadPendingSwap = swapTimer !== null;
+    if (hadPendingSwap) {
+      clearTimeout(swapTimer);
+      swapTimer = null;
+    }
+    setFlipped(!card.classList.contains('is-flipped'));
+    if (hadPendingSwap) {
+      const target = currentIndex;
+      if (flipMs() > 0) {
+        swapTimer = setTimeout(() => {
+          renderCard(target);
+          swapTimer = null;
+        }, flipMs());
+      } else {
+        renderCard(target);
+      }
+    }
+  }
+
+  card.addEventListener('click', toggleCard);
   card.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      setFlipped(!card.classList.contains('is-flipped'));
+      toggleCard();
     }
   });
   document.getElementById('nextBtn').addEventListener('click', () => go(1));
